@@ -1,0 +1,24 @@
+{
+  "parameters": [
+    {
+      "display": "buttons",
+      "key": "Geslacht",
+      "options": "ZBVK, ZBSK, RBVK, RBSK",
+      "type": "select"
+    },
+    {
+      "key": "GeboorteDatum",
+      "options": "Aanhouden, Weg, Dood",
+      "type": "date"
+    },
+    {
+      "key": "OornummerKalf",
+      "type": "number"
+    },
+    {
+      "key": "Bestemming",
+      "options": "Houden, Verkopen, Verkocht, Dood",
+      "type": "select"
+    }
+  ]
+}

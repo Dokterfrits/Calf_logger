@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Image Gallery</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#1a1a1a">
+    <meta name="description" content="Image Gallery - Upload and manage your images">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/icon-192.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #1a1a1a;
+            color: #e0e0e0;
+            padding: 10px;
+        }
+        @media (min-width: 768px) {
+            body {
+                padding: 20px;
+            }
+        }
+        .container {
+            max-width: 800px;
+        }
+        .header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .header-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .sort-toggle {
+            background-color: #3d3d3d;
+            border: 1px solid #505050;
+            color: #e0e0e0;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .sort-toggle:hover {
+            background-color: #4d4d4d;
+        }
+        .card {
+            margin-bottom: 20px;
+            background-color: #2d2d2d;
+            border: 2px solid #404040;
+        }
+        .card.highlight-green {
+            border-color: #28a745;
+            box-shadow: 0 0 10px rgba(40, 167, 69, 0.3);
+        }
+        .card-body {
+            background-color: #2d2d2d;
+            color: #e0e0e0;
+            position: relative;
+        }
+        .card-number {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: #3d3d3d;
+            border: 1px solid #505050;
+            color: #e0e0e0;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            min-width: 40px;
+            text-align: center;
+            cursor: pointer;
+        }
+        .card-number:hover {
+            background-color: #4d4d4d;
+        }
+        .date-edit-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        .card-title {
+            color: #ffffff;
+        }
+        .card img { width: 100%; height: auto; }
+        .param-group {
+            margin-bottom: 10px;
+            color: #b0b0b0;
+        }
+        .param-group strong {
+            color: #ffffff;
+        }
+        .form-control, .form-select {
+            background-color: #3d3d3d;
+            border-color: #505050;
+            color: #e0e0e0;
+        }
+        .form-control:focus, .form-select:focus {
+            background-color: #3d3d3d;
+            border-color: #6c757d;
+            color: #e0e0e0;
+        }
+        .form-label {
+            color: #b0b0b0;
+        }
+        .btn-primary {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+        }
+        .btn-success {
+            background-color: #28a745;
+            border-color: #28a745;
+        }
+        .btn-danger {
+            background-color: #dc3545;
+            border-color: #dc3545;
+        }
+        .btn-option {
+            margin: 2px;
+            background-color: #3d3d3d;
+            border: 2px solid #505050;
+            color: #e0e0e0;
+        }
+        .btn-option:hover {
+            background-color: #4d4d4d;
+            border-color: #6c757d;
+        }
+        .btn-option.selected {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+            color: white;
+        }
+        .btn-secondary {
+            background-color: #6c757d;
+            border-color: #6c757d;
+        }
+        .text-muted {
+            color: #808080 !important;
+        }
+        h1, h5 {
+            color: #ffffff;
+        }
+        .config-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            display: none;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        .config-overlay.show {
+            display: block;
+        }
+        .config-content {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: #2d2d2d;
+            border-radius: 8px;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header-bar">
+            <h1>Image Gallery</h1>
+            <div class="header-controls">
+                <button class="sort-toggle" id="sortToggle" onclick="toggleSort()">
+                    Sort: <span id="sortLabel">Date</span>
+                </button>
+                <button class="btn btn-secondary" onclick="showConfig()">⚙️ Config</button>
+            </div>
+        </div>
+
+        <!-- Upload Form -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title">Upload New Image</h5>
+                <form id="uploadForm">
+                    <div class="mb-3">
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-primary flex-fill" onclick="openCamera()">📷 Take Photo</button>
+                            <button type="button" class="btn btn-primary flex-fill" onclick="openPhotos()">🖼️ Choose Photo</button>
+                        </div>
+                        <input type="file" class="form-control d-none" id="imageFileCamera" accept="image/*" capture="environment" onchange="handleFileSelect(this)">
+                        <input type="file" class="form-control d-none" id="imageFilePhotos" accept="image/*" onchange="handleFileSelect(this)">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Title (number only)</label>
+                        <input type="number" inputmode="numeric" pattern="[0-9]*" class="form-control" id="uploadTitle"
+                            placeholder="123" min="1" step="1" required>
+                    </div>
+                    <div id="uploadParams"></div>
+                    <button type="submit" class="btn btn-primary">Upload</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Image Gallery -->
+        <div id="gallery" class="row"></div>
+    </div>
+
+    <!-- Configuration Overlay -->
+    <div class="config-overlay" id="configOverlay">
+        <div class="config-content">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3>Card Blueprint Configuration</h3>
+                <button class="btn btn-secondary" onclick="hideConfig()">✕ Close</button>
+            </div>
+            <p class="text-muted">Define the parameters that each image card should have.</p>
+
+            <div id="configParams"></div>
+
+            <button class="btn btn-success mt-3" onclick="addConfigParam()">+ Add Parameter</button>
+            <button class="btn btn-primary mt-3" onclick="saveConfig()">Save Configuration</button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let config = { parameters: [] };
+        let allImages = [];
+        let currentSortBy = 'date';
+        let displayedCount = 0;
+        const IMAGES_PER_LOAD = 12;
+        let selectedFile = null;
+
+        // Camera and photo selection
+        function openCamera() {
+            document.getElementById('imageFileCamera').click();
+        }
+
+        function openPhotos() {
+            document.getElementById('imageFilePhotos').click();
+        }
+
+        function handleFileSelect(input) {
+            if (input.files && input.files[0]) {
+                selectedFile = input.files[0];
+                // Show filename or preview if desired
+                console.log('Selected file:', selectedFile.name);
+            }
+        }
+
+        // Show/hide config overlay
+        function showConfig() {
+            document.getElementById('configOverlay').classList.add('show');
+        }
+
+        function hideConfig() {
+            document.getElementById('configOverlay').classList.remove('show');
+        }
+
+        // Toggle sort
+        function toggleSort() {
+            currentSortBy = currentSortBy === 'date' ? 'title' : 'date';
+            document.getElementById('sortLabel').textContent = currentSortBy === 'date' ? 'Date' : 'Title';
+            displayedCount = 0;
+            loadImages();
+        }
+
+        // Load configuration
+        async function loadConfig() {
+            const response = await fetch('/api/config');
+            config = await response.json();
+
+            // Ensure first three parameters exist with correct types
+            if (config.parameters.length === 0) {
+                config.parameters.push({ key: 'category', type: 'select', options: '' });
+                config.parameters.push({ key: 'upload_date', type: 'date' });
+                config.parameters.push({ key: 'status', type: 'number' });
+            } else if (config.parameters.length === 1) {
+                config.parameters.push({ key: 'upload_date', type: 'date' });
+                config.parameters.push({ key: 'status', type: 'number' });
+            } else if (config.parameters.length === 2) {
+                config.parameters.push({ key: 'status', type: 'number' });
+            }
+
+            // Enforce types and default display
+            if (config.parameters.length >= 3) {
+                config.parameters[0].type = 'select';
+                config.parameters[1].type = 'date';
+                config.parameters[2].type = 'number';
+            }
+
+            renderConfigParams();
+            renderUploadParams();
+        }
+
+        function renderConfigParams() {
+            const container = document.getElementById('configParams');
+            container.innerHTML = '';
+
+            config.parameters.forEach((param, index) => {
+                const paramDiv = document.createElement('div');
+                paramDiv.className = 'card mb-3';
+                paramDiv.innerHTML = `
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-5">
+                                <label class="form-label">Parameter Name</label>
+                                <input type="text" class="form-control" value="${param.key}"
+                                    onchange="updateConfigParam(${index}, 'key', this.value)">
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label">Type</label>
+                                <select class="form-control" onchange="updateConfigParam(${index}, 'type', this.value)">
+                                    <option value="text" ${param.type === 'text' ? 'selected' : ''}>Text</option>
+                                    <option value="number" ${param.type === 'number' ? 'selected' : ''}>Number</option>
+                                    <option value="date" ${param.type === 'date' ? 'selected' : ''}>Date</option>
+                                    <option value="select" ${param.type === 'select' ? 'selected' : ''}>Select (dropdown)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button class="btn btn-danger" onclick="removeConfigParam(${index})">Remove</button>
+                            </div>
+                        </div>
+                        ${param.type === 'select' ? `
+                            <div class="row mt-2">
+                                <div class="col-md-10">
+                                    <label class="form-label">Options (comma-separated)</label>
+                                    <input type="text" class="form-control" value="${param.options || ''}"
+                                        placeholder="Option1, Option2, Option3"
+                                        onchange="updateConfigParam(${index}, 'options', this.value)">
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+                container.appendChild(paramDiv);
+            });
+        }
+
+        function renderUploadParams() {
+            const container = document.getElementById('uploadParams');
+            container.innerHTML = '';
+
+            config.parameters.forEach((param, index) => {
+                const paramDiv = document.createElement('div');
+                paramDiv.className = 'mb-3';
+
+                let inputHtml = '';
+                let defaultValue = '';
+
+                // Set default value for date type (second parameter) to today
+                if (index === 1 && param.type === 'date') {
+                    defaultValue = new Date().toISOString().split('T')[0];
+                }
+
+                // Set default value for number (third parameter) to 0
+                if (index === 2 && param.type === 'number') {
+                    defaultValue = '0';
+                }
+
+                if (param.type === 'select' && param.options) {
+                    const options = param.options.split(',').map(o => o.trim());
+
+                    // Always use button row style for select types
+                    inputHtml = `
+                        <div class="d-flex flex-wrap" data-param-key="${param.key}" data-button-group="true">
+                            ${options.map(opt => `
+                                <button type="button" class="btn btn-sm btn-option"
+                                    onclick="selectOption(this, '${param.key}')"
+                                    data-value="${opt}">${opt}</button>
+                            `).join('')}
+                        </div>
+                    `;
+                } else {
+                    inputHtml = `<input type="${param.type}" class="form-control" data-param-key="${param.key}"
+                        ${defaultValue ? `value="${defaultValue}"` : ''}>`;
+                }
+
+                paramDiv.innerHTML = `
+                    <label class="form-label">${param.key}</label>
+                    ${inputHtml}
+                `;
+                container.appendChild(paramDiv);
+            });
+        }
+
+        function selectOption(button, paramKey) {
+            // Remove selected class from siblings
+            const container = button.parentElement;
+            container.querySelectorAll('.btn-option').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            // Add selected class to clicked button
+            button.classList.add('selected');
+        }
+
+        function selectOptionEdit(button) {
+            // Remove selected class from siblings in edit mode
+            const container = button.parentElement;
+            container.querySelectorAll('.btn-option').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            // Add selected class to clicked button
+            button.classList.add('selected');
+        }
+
+        function addConfigParam() {
+            config.parameters.push({ key: '', type: 'text' });
+            renderConfigParams();
+        }
+
+        function removeConfigParam(index) {
+            config.parameters.splice(index, 1);
+            renderConfigParams();
+        }
+
+        function updateConfigParam(index, field, value) {
+            config.parameters[index][field] = value;
+            renderConfigParams();
+        }
+
+        async function saveConfig() {
+            // Ensure first three parameters exist and have correct types
+            if (config.parameters.length < 3) {
+                alert('You must configure at least the first three parameters (Category, Date, and Status Number)');
+                return;
+            }
+
+            config.parameters[0].type = 'select';
+            config.parameters[1].type = 'date';
+            config.parameters[2].type = 'number';
+
+            if (!config.parameters[0].key || !config.parameters[1].key || !config.parameters[2].key) {
+                alert('Please name all three required parameters');
+                return;
+            }
+
+            if (!config.parameters[0].options) {
+                alert('Please add options for the category parameter');
+                return;
+            }
+
+            const response = await fetch('/api/config', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(config)
+            });
+
+            if (response.ok) {
+                alert('Configuration saved!');
+                renderUploadParams();
+                hideConfig();
+            }
+        }
+
+        function editCardNumber(badge, filename) {
+            const currentValue = badge.textContent;
+            const newValue = prompt('Enter new status number:', currentValue);
+
+            if (newValue !== null && newValue !== currentValue) {
+                // Get card and all its data
+                const card = badge.closest('.card');
+                const titleDisplay = card.querySelector('.title-display').textContent;
+                const titleNumber = titleDisplay.split(' - ')[0];
+
+                // Get all current params
+                const params = {};
+
+                // Add status number
+                if (config.parameters.length > 2) {
+                    params[config.parameters[2].key] = newValue;
+                }
+
+                // Get other params
+                card.querySelectorAll('.param-edit').forEach(input => {
+                    params[input.dataset.key] = input.value;
+                });
+
+                // Add first param
+                if (config.parameters.length > 0) {
+                    const firstParamKey = config.parameters[0].key;
+                    const firstParamValue = titleDisplay.split(' - ')[1];
+                    if (firstParamValue) {
+                        params[firstParamKey] = firstParamValue;
+                    }
+                }
+
+                // Update file
+                fetch('/api/update', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({filename, title: titleNumber, params})
+                }).then(response => {
+                    if (response.ok) {
+                        loadImages();
+                    }
+                });
+            }
+        }
+        // Load and display images with lazy loading
+        async function loadImages() {
+            const response = await fetch('/api/images');
+            allImages = await response.json();
+            const gallery = document.getElementById('gallery');
+            gallery.innerHTML = '';
+            displayedCount = 0;
+
+            // Sort images based on current sort setting
+            allImages.sort((a, b) => {
+                if (currentSortBy === 'date') {
+                    // Find date parameter
+                    const dateParamA = Object.entries(a.params).find(([key, val]) =>
+                        val.match(/^\d{4}-\d{2}-\d{2}$/));
+                    const dateParamB = Object.entries(b.params).find(([key, val]) =>
+                        val.match(/^\d{4}-\d{2}-\d{2}$/));
+
+                    if (dateParamA && dateParamB) {
+                        return dateParamB[1].localeCompare(dateParamA[1]);
+                    } else if (dateParamA) {
+                        return -1;
+                    } else if (dateParamB) {
+                        return 1;
+                    }
+                    return 0;
+                } else {
+                    // Sort by title number
+                    const numA = parseInt(a.title) || 0;
+                    const numB = parseInt(b.title) || 0;
+                    return numB - numA;
+                }
+            });
+
+            loadMoreImages();
+        }
+
+        function loadMoreImages() {
+            const gallery = document.getElementById('gallery');
+            const imagesToLoad = allImages.slice(displayedCount, displayedCount + IMAGES_PER_LOAD);
+
+            imagesToLoad.forEach(img => {
+                const card = createImageCard(img);
+                gallery.appendChild(card);
+            });
+
+            displayedCount += imagesToLoad.length;
+        }
+
+        // Infinite scroll
+        window.addEventListener('scroll', () => {
+            if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 500) {
+                if (displayedCount < allImages.length) {
+                    loadMoreImages();
+                }
+            }
+        });
+
+        function createImageCard(img) {
+            const col = document.createElement('div');
+            col.className = 'col-12';  // Single column on all screen sizes
+
+            // Get status number (third parameter) for top right badge
+            const statusParam = config.parameters.length > 2 ? config.parameters[2].key : null;
+            const statusValue = statusParam ? (img.params[statusParam] || '0') : '0';
+
+            // Get first parameter (should be dropdown) for title
+            const firstParam = config.parameters.length > 0 ? config.parameters[0].key : null;
+            const firstParamValue = firstParam ? (img.params[firstParam] || '') : '';
+            const cardTitle = `${img.title}${firstParamValue ? ' - ' + firstParamValue : ''}`;
+
+            // Get date parameter (second parameter)
+            const dateParam = config.parameters.length > 1 ? config.parameters[1].key : null;
+            const dateValue = dateParam ? (img.params[dateParam] || '') : '';
+            const formattedDate = dateValue ? new Date(dateValue).toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            }) : '';
+
+            // Check if card should be highlighted (13-30 days old)
+            let highlightClass = '';
+            if (dateValue) {
+                const cardDate = new Date(dateValue);
+                const today = new Date();
+                const diffTime = today - cardDate;
+                const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+                if (diffDays >= 13 && diffDays <= 30) {
+                    highlightClass = 'highlight-green';
+                }
+            }
+
+            // Build parameters HTML in config order, skip first three
+            const paramsHtml = config.parameters
+                .slice(3) // Skip first three (category, date, status)
+                .map(configParam => {
+                    const value = img.params[configParam.key] || '';
+                    const inputType = configParam.type === 'select' && configParam.options ? 'select' : 'text';
+                    let editInput = '';
+
+                    if (inputType === 'select') {
+                        const options = configParam.options.split(',').map(o => o.trim());
+                        editInput = `
+                            <select class="form-control form-control-sm param-edit" style="display:none;" data-key="${configParam.key}">
+                                <option value="">Select ${configParam.key}</option>
+                                ${options.map(opt => `<option value="${opt}" ${opt === value ? 'selected' : ''}>${opt}</option>`).join('')}
+                            </select>
+                        `;
+                    } else {
+                        editInput = `<input type="${configParam.type}" class="form-control form-control-sm param-edit" style="display:none;" value="${value}" data-key="${configParam.key}">`;
+                    }
+
+                    return `<div class="param-group">
+                        <strong>${configParam.key}:</strong> <span class="param-value">${value || '(not set)'}</span>
+                        ${editInput}
+                    </div>`;
+                })
+                .join('');
+
+            // Also show any parameters in the file that aren't in config (legacy params)
+            const legacyParamsHtml = Object.entries(img.params)
+                .filter(([key]) => {
+                    // Skip special params and params already in config
+                    if (key === statusParam || key === firstParam || key === dateParam) return false;
+                    return !config.parameters.some(p => p.key === key);
+                })
+                .map(([key, value]) =>
+                    `<div class="param-group" style="opacity: 0.7;">
+                        <strong>${key} (legacy):</strong> <span class="param-value">${value}</span>
+                        <input type="text" class="form-control form-control-sm param-edit" style="display:none;" value="${value}" data-key="${key}">
+                    </div>`
+                )
+                .join('');
+
+            col.innerHTML = `
+                <div class="card ${highlightClass}">
+                    <div class="card-body">
+                        <div class="card-number" onclick="editCardNumber(this, '${img.filename}')">${statusValue}</div>
+                        <h5 class="card-title title-display">${cardTitle}</h5>
+                        <div class="title-edit" style="display:none;">
+                            <input type="number" inputmode="numeric" pattern="[0-9]*" class="form-control mb-2" min="1" step="1" value="${img.title}" data-field="title">
+                            ${firstParam && config.parameters[0].options ? `
+                                <div class="d-flex flex-wrap mb-2" data-field="firstParam" data-button-group="true">
+                                    ${config.parameters[0].options.split(',').map(opt =>
+                                        `<button type="button" class="btn btn-sm btn-option ${opt.trim() === firstParamValue ? 'selected' : ''}"
+                                            onclick="selectOptionEdit(this)"
+                                            data-value="${opt.trim()}">${opt.trim()}</button>`
+                                    ).join('')}
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                    <img src="/images/${img.filename}" class="card-img-top" alt="${cardTitle}">
+                    <div class="card-body">
+                        ${dateParam ? `
+                            <div class="date-edit-row">
+                                <div>
+                                    <span class="param-value" style="font-size: 0.95em; color: #c0c0c0;">${formattedDate || '(no date)'}</span>
+                                    <input type="date" class="form-control form-control-sm param-edit" style="display:none;" value="${dateValue}" data-key="${dateParam}">
+                                </div>
+                                <button class="btn btn-sm btn-primary edit-btn" onclick="editCard(this, '${img.filename}')">Edit</button>
+                                <button class="btn btn-sm btn-success save-btn" style="display:none;" onclick="saveCard(this, '${img.filename}')">Save</button>
+                                <button class="btn btn-sm btn-danger delete-btn" style="display:none;" onclick="deleteCard(this, '${img.filename}')">Delete</button>
+                                <button class="btn btn-sm btn-secondary cancel-btn" style="display:none;" onclick="cancelEdit(this)">Cancel</button>
+                            </div>
+                        ` : ''}
+                        <div class="params-container">
+                            ${paramsHtml}
+                            ${legacyParamsHtml}
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            return col;
+        }
+
+        function editCard(btn, filename) {
+            const card = btn.closest('.card');
+            card.querySelector('.title-display').style.display = 'none';
+            card.querySelector('.title-edit').style.display = 'block';
+            card.querySelectorAll('.param-value').forEach(el => el.style.display = 'none');
+            card.querySelectorAll('.param-edit').forEach(el => el.style.display = 'block');
+            btn.style.display = 'none';
+            card.querySelector('.save-btn').style.display = 'inline-block';
+            card.querySelector('.delete-btn').style.display = 'inline-block';
+            card.querySelector('.cancel-btn').style.display = 'inline-block';
+        }
+
+        function cancelEdit(btn) {
+            const card = btn.closest('.card');
+            card.querySelector('.title-display').style.display = 'block';
+            card.querySelector('.title-edit').style.display = 'none';
+            card.querySelectorAll('.param-value').forEach(el => el.style.display = 'inline');
+            card.querySelectorAll('.param-edit').forEach(el => el.style.display = 'none');
+            card.querySelector('.edit-btn').style.display = 'inline-block';
+            card.querySelector('.save-btn').style.display = 'none';
+            card.querySelector('.delete-btn').style.display = 'none';
+            btn.style.display = 'none';
+        }
+
+        async function saveCard(btn, filename) {
+            const card = btn.closest('.card');
+            const titleInput = card.querySelector('[data-field="title"]');
+            const firstParamInput = card.querySelector('[data-field="firstParam"]');
+            const statusBadge = card.querySelector('.card-number');
+
+            const title = titleInput ? titleInput.value : '';
+            const params = {};
+
+            // Add status number
+            if (statusBadge && config.parameters.length > 2) {
+                params[config.parameters[2].key] = statusBadge.textContent;
+            }
+
+            card.querySelectorAll('.param-edit').forEach(input => {
+                params[input.dataset.key] = input.value;
+            });
+
+            // Add first param back to params object
+            if (firstParamInput && config.parameters.length > 0) {
+                if (firstParamInput.hasAttribute('data-button-group')) {
+                    // Get value from selected button
+                    const selectedBtn = firstParamInput.querySelector('.btn-option.selected');
+                    params[config.parameters[0].key] = selectedBtn ? selectedBtn.dataset.value : '';
+                } else {
+                    params[config.parameters[0].key] = firstParamInput.value;
+                }
+            }
+
+            const response = await fetch('/api/update', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({filename, title, params})
+            });
+
+            if (response.ok) {
+                loadImages();
+            }
+        }
+
+        async function deleteCard(btn, filename) {
+            if (confirm('Are you sure you want to delete this image? This cannot be undone.')) {
+                const response = await fetch('/api/delete', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({filename})
+                });
+
+                if (response.ok) {
+                    loadImages();
+                } else {
+                    alert('Failed to delete image');
+                }
+            }
+        }
+
+        // Upload form
+        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!selectedFile) {
+                alert('Please select an image first');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('image', selectedFile);
+            formData.append('title', document.getElementById('uploadTitle').value);
+
+            const params = {};
+            document.querySelectorAll('#uploadParams [data-param-key]').forEach(input => {
+                if (input.hasAttribute('data-button-group')) {
+                    // Get value from selected button
+                    const selectedBtn = input.querySelector('.btn-option.selected');
+                    params[input.dataset.paramKey] = selectedBtn ? selectedBtn.dataset.value : '';
+                } else {
+                    params[input.dataset.paramKey] = input.value;
+                }
+            });
+            formData.append('params', JSON.stringify(params));
+
+            const response = await fetch('/api/upload', {
+                method: 'POST',
+                body: formData
+            });
+
+            if (response.ok) {
+                document.getElementById('uploadForm').reset();
+                selectedFile = null;
+                // Clear button selections
+                document.querySelectorAll('.btn-option').forEach(btn => btn.classList.remove('selected'));
+                loadImages();
+            }
+        });
+
+        // Load images and config on page load
+        loadConfig();
+        loadImages();
+
+        // Register service worker for PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(reg => console.log('Service Worker registered'))
+                    .catch(err => console.log('Service Worker registration failed:', err));
+            });
+        }
+    </script>
+</body>
+</html>
